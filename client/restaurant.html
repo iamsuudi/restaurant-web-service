@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Restaurant Details</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f6fa;
+            color: #333;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .site-header {
+            background: #ff6b6b;
+            color: #fff;
+            padding: 16px 0;
+        }
+
+        .site-header .logo {
+            font-weight: bold;
+            font-size: 1.3rem;
+            text-decoration: none;
+            color: #fff;
+        }
+
+        .site-header .nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-left: 16px;
+            font-weight: 500;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 6px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-body {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #ff6b6b;
+        }
+
+        h3 {
+            margin-bottom: 2px;
+            color: #ff8787;
+        }
+
+        .muted {
+            color: #777;
+            font-size: 0.9rem;
+        }
+
+        #reviewForm label {
+            display: block;
+            /* margin-top: 8px; */
+            font-weight: 500;
+        }
+
+        #reviewForm textarea {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            resize: vertical;
+        }
+
+        #reviewForm select {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        #submitReview {
+            margin-top: 12px;
+            background: #ff6b6b;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #submitReview:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .rating {
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+
+        @media(max-width:600px) {
+            .card {
+                padding: 12px;
+            }
+
+            #submitReview {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="logo" href="index.html">Restaurant Service</a>
+            <nav class="nav"><a href="index.html">Back</a></nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="detail" class="card">
+            <div class="card-body">
+                <h2 id="rname">Loading…</h2>
+                <p id="rloc" class="muted"></p>
+                <p id="rdesc"></p>
+            </div>
+        </div>
+
+        <section style="margin-top:14px">
+            <h3>Reviews</h3>
+            <div id="reviews" class="list-section muted">Loading reviews…</div>
+
+            <div id="reviewForm" style="margin-top:6px">
+                <h4>Leave a review</h4>
+                <label>Rating
+                    <select id="rating">
+                        <option value="5">5 — Excellent</option>
+                        <option value="4">4 — Good</option>
+                        <option value="3">3 — Okay</option>
+                        <option value="2">2 — Poor</option>
+                        <option value="1">1 — Terrible</option>
+                    </select>
+                </label>
+                <label>Comment
+                    <textarea id="comment" rows="4"></textarea>
+                </label>
+                <div style="margin-top:8px">
+                    <button id="submitReview">Submit Review</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function qs(name) {
+            const params = new URLSearchParams(location.search);
+            return params.get(name);
+        }
+        function escapeHtml(s) { if (!s) return ''; return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+        async function loadDetail() {
+            const id = qs('id');
+            if (!id) { document.getElementById('rname').textContent = 'Restaurant not found'; return; }
+            try {
+                const res = await fetch('/restaurant-service/server/api/restaurants.php?id=' + encodeURIComponent(id));
+                const data = await res.json();
+                document.getElementById('rname').textContent = data.name || 'Unknown';
+                document.getElementById('rloc').textContent = data.location || '';
+                document.getElementById('rdesc').textContent = data.description || '';
+            } catch (e) { console.error(e); document.getElementById('rname').textContent = 'Failed to load'; }
+            loadReviews(id);
+        }
+
+        async function loadReviews(id) {
+            const cont = document.getElementById('reviews');
+            cont.innerHTML = 'Loading reviews...';
+            try {
+                const res = await fetch('/restaurant-service/server/api/reviews.php?restaurant_id=' + encodeURIComponent(id));
+                const data = await res.json();
+                if (!Array.isArray(data) || data.length === 0) { cont.innerHTML = '<p class="muted">No reviews yet.</p>'; return; }
+                cont.innerHTML = data.map(r => `
+      <div class="card">
+        <div class="card-body">
+          <strong>${escapeHtml(r.user_name || 'Guest')}</strong> — <span class="rating">${r.rating}/5</span>
+          <div class="muted">${escapeHtml(r.comment || '')}</div>
+        </div>
+      </div>
+    `).join('');
+            } catch (e) { cont.innerHTML = '<p class="muted">Failed to load reviews.</p>'; console.error(e); }
+        }
+
+        document.getElementById('submitReview').addEventListener('click', async () => {
+            const id = qs('id');
+            const rating = parseInt(document.getElementById('rating').value, 10);
+            const comment = document.getElementById('comment').value.trim();
+            const user = (() => { try { return JSON.parse(localStorage.getItem('user')); } catch (e) { return null; } })();
+            if (!user) { alert('Please sign in to post a review'); location = 'login.html'; return; }
+            try {
+                const res = await fetch('/restaurant-service/server/api/reviews.php', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: user.id, restaurant_id: id, rating, comment })
+                });
+                const body = await res.json();
+                if (res.ok) { document.getElementById('comment').value = ''; loadReviews(id); alert('Review posted'); }
+                else alert(body.error || 'Failed to save review');
+            } catch (e) { console.error(e); alert('Failed to save review'); }
+        });
+
+        loadDetail();
+    </script>
+
+</body>
+
+</html>

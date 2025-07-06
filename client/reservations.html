@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Reservations — Restaurant Service</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2" fill="#ff6b6b"></rect>
+          <path d="M7 18h10v2H7z" fill="#243746"></path>
+        </svg>
+        <span>Restaurant Service</span>
+      </a>
+
+      <nav class="nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a id="signOut" class="btn-ghost" href="#">Sign out</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding:28px 16px">
+    <h2>My Reservations</h2>
+    <p class="muted">Manage your upcoming reservations</p>
+
+    <div id="reservationsContainer" style="margin-top:18px">
+      <div class="muted">Loading...</div>
+    </div>
+
+    <hr style="margin:28px 0">
+
+    <h3>Make a reservation</h3>
+    <p class="muted">Choose a restaurant and a date, then click Reserve.</p>
+    <div id="restaurantsContainer" style="margin-top:18px">
+      <div class="muted">Loading restaurants...</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">© <span id="year"></span> Restaurant Service</div>
+  </footer>
+
+  <script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  const user = JSON.parse(localStorage.getItem('user'));
+  if (!user) location = 'login.html';
+
+  document.getElementById('signOut').addEventListener('click', (e) => { e.preventDefault(); localStorage.clear(); location = 'login.html'; });
+
+  async function loadMyReservations() {
+    const c = document.getElementById('reservationsContainer');
+    c.innerHTML = '<div class="muted">Loading...</div>';
+    try {
+      const res = await fetch('http://localhost/restaurant-service/server/api/reservations.php?user_id=' + encodeURIComponent(user.id));
+      const data = await res.json();
+      c.innerHTML = '';
+      if (!Array.isArray(data) || data.length === 0) {
+        c.innerHTML = '<p class="muted">You have no reservations yet. <a href="index.html">Browse restaurants</a></p>';
+      } else {
+        data.forEach(r => {
+          const el = document.createElement('div');
+          el.className = 'card';
+          el.style.marginBottom = '12px';
+          el.innerHTML = `<div class="card-body"><h4>${escapeHtml(r.restaurant_name || r.name || 'Restaurant')}</h4><p class="muted">Date: ${escapeHtml(r.reservation_date || r.date || '')}</p></div>`;
+          c.appendChild(el);
+        });
+      }
+    } catch (err) {
+      c.innerHTML = '<p class="muted">Failed to load reservations.</p>';
+      console.error(err);
+    }
+  }
+
+  // load restaurants to allow reservations
+  async function loadRestaurantsForReservation() {
+    const c = document.getElementById('restaurantsContainer');
+    c.innerHTML = '';
+    try {
+      const res = await fetch('http://localhost/restaurant-service/server/api/restaurants.php');
+      const data = await res.json();
+      if (!Array.isArray(data) || data.length === 0) {
+        c.innerHTML = '<p class="muted">No restaurants available.</p>';
+        return;
+      }
+      // render list of restaurants with date input and reserve button
+      data.forEach(r => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.style.marginBottom = '12px';
+        const today = new Date().toISOString().slice(0,10);
+        el.innerHTML = `
+          <div class="card-body">
+            <h4>${escapeHtml(r.name)}</h4>
+            <p class="muted">${escapeHtml(r.location)}</p>
+            <div style="margin-top:8px; display:flex; gap:8px; align-items:center">
+              <input type="date" value="${today}" class="reserve-date">
+              <button class="btn-primary reserve-btn">Reserve</button>
+            </div>
+          </div>`;
+        // attach handler
+        el.querySelector('.reserve-btn').addEventListener('click', async () => {
+          const date = el.querySelector('.reserve-date').value || today;
+          try {
+            const resp = await fetch('http://localhost/restaurant-service/server/api/reservations.php', {
+              method: 'POST', headers: {'Content-Type':'application/json'},
+              body: JSON.stringify({ user_id: user.id, restaurant_id: r.id, date })
+            });
+            const j = await resp.json();
+            alert(j.message || 'Reservation successful');
+            loadMyReservations();
+          } catch (err) {
+            alert('Reservation failed'); console.error(err);
+          }
+        });
+
+        c.appendChild(el);
+      });
+    } catch (err) {
+      c.innerHTML = '<p class="muted">Failed to load restaurants.</p>';
+      console.error(err);
+    }
+  }
+
+  function escapeHtml(s) { if (!s) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]); }
+
+  loadMyReservations();
+  loadRestaurantsForReservation();
+  </script>
+
+</body>
+</html>
