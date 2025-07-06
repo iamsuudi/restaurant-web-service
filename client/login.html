@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sign in — Restaurant Service</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Scoped small adjustments for the login page (keeps most styles in style.css) */
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      background: linear-gradient(180deg,#f7fafc 0%, #fff 60%);
+    }
+  </style>
+</head>
+<body>
+
+<main class="login-page">
+  <section class="login-card" aria-labelledby="signin-heading">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="14" rx="2" fill="#ff6b6b"></rect>
+        <path d="M7 18h10v2H7z" fill="#243746"></path>
+      </svg>
+      <div>
+        <h1 id="signin-heading">Restaurant Service</h1>
+        <p class="sub">Sign in to continue</p>
+      </div>
+    </div>
+
+    <form id="loginForm" class="form" autocomplete="on">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" placeholder="you@example.com" required>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" placeholder="••••••••" required>
+
+      <div class="actions">
+        <label class="remember"><input type="checkbox" name="remember"> Remember me</label>
+        <a class="forgot" href="/">Forgot?</a>
+      </div>
+
+      <button class="btn-primary" type="submit">Sign in</button>
+    </form>
+    <p class="foot">New here? <a href="register.html">Create an account</a></p>
+  </section>
+</main>
+
+<script>
+document.getElementById("loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email');
+  const password = document.getElementById('password');
+  const msg = document.querySelector('.foot');
+
+  try {
+    const res = await fetch("http://localhost/restaurant-service/server/api/login.php", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ email: email.value, password: password.value })
+    });
+    const data = await res.json();
+    if (data.success) {
+      localStorage.setItem("user", JSON.stringify(data.user));
+      window.location = "dashboard.html";
+    } else {
+      msg.textContent = data.message || 'Login failed';
+      msg.style.color = '#b00020';
+    }
+  } catch (err) {
+    msg.textContent = 'Network error';
+    msg.style.color = '#b00020';
+  }
+};
+</script>
+
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Restaurants Restaurant Service</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html" aria-label="Home">
+        <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="3" fill="#ff6b6b"></rect>
+          <path d="M7 18h10v2H7z" fill="#1f2937"></path>
+        </svg>
+        <span>Restaurant Service</span>
+      </a>
+
+      <nav id="mainNav" class="nav">
+        <a href="login.html">Sign in</a>
+        <a class="btn-primary" href="register.html">Register</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <h2>Discover the best restaurants near you</h2>
+        <p class="lead">
+          Browse menus, check ratings, and reserve tables in seconds.
+        </p>
+
+        <div class="search">
+          <input id="search" type="search" placeholder="Search by name, cuisine, or location"
+            aria-label="Search restaurants" />
+          <button class="btn-primary" onclick="loadRestaurants(document.getElementById('search').value)">
+            Search
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="list-section container">
+      <div class="list-header">
+        <h3>Popular Restaurants</h3>
+        <p class="muted">Top-rated places recommended by visitors</p>
+      </div>
+
+      <div id="list" class="restaurant-grid" aria-live="polite" aria-busy="true">
+        <div class="card skeleton">
+          <div class="thumb"></div>
+          <div class="card-body">
+            <div class="line"></div>
+            <div class="line short"></div>
+          </div>
+        </div>
+
+        <div class="card skeleton">
+          <div class="thumb"></div>
+          <div class="card-body">
+            <div class="line"></div>
+            <div class="line short"></div>
+          </div>
+        </div>
+
+        <div class="card skeleton">
+          <div class="thumb"></div>
+          <div class="card-body">
+            <div class="line"></div>
+            <div class="line short"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Services: Hotels, Taxis, Tours -->
+    <section class="services-section container" style="padding-top:20px;">
+      <div class="list-header">
+        <h3>Local Services</h3>
+        <p class="muted">Hotels, taxis and tours from our partners</p>
+      </div>
+
+      <div id="services" class="restaurant-grid" aria-live="polite">
+        <div class="card skeleton">
+          <div class="thumb"></div>
+          <div class="card-body">
+            <div class="line"></div>
+            <div class="line short"></div>
+          </div>
+        </div>
+        <div class="card skeleton">
+          <div class="thumb"></div>
+          <div class="card-body">
+            <div class="line"></div>
+            <div class="line short"></div>
+          </div>
+        </div>
+        <div class="card skeleton">
+          <div class="thumb"></div>
+          <div class="card-body">
+            <div class="line"></div>
+            <div class="line short"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      © <span id="year"></span> Restaurant Service · Group 3
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+
+  <script>
+    (function () {
+      try {
+        const nav = document.getElementById('mainNav');
+        const user = localStorage.getItem('user');
+        if (nav && user) {
+          nav.innerHTML = '<a class="btn-primary" href="dashboard.html">Back to Dashboard</a>';
+        }
+      } catch (e) { /* noop */ }
+    })();
+  </script>
+  <script src="js/app.js"></script>
+
+</body>
+
+</html>

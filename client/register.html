@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Create account — Restaurant Service</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <main class="login-page">
+    <section class="login-card" aria-labelledby="register-heading">
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2" fill="#ff6b6b"></rect>
+          <path d="M7 18h10v2H7z" fill="#243746"></path>
+        </svg>
+        <div>
+          <h1 id="register-heading">Create your account</h1>
+          <p class="sub">Join to make reservations and write reviews</p>
+        </div>
+      </div>
+
+      <form id="registerForm" class="form" autocomplete="on">
+        <label for="name">Full Name</label>
+        <input id="name" name="name" type="text" placeholder="Jane Doe" required>
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" placeholder="you@example.com" required>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="Choose a secure password" required>
+
+        <label for="role">I am a</label>
+        <select id="role" name="role">
+          <option value="customer">Customer</option>
+          <option value="manager">Manager</option>
+        </select>
+
+        <button class="btn-primary" type="submit">Create account</button>
+      </form>
+
+      <p class="foot">Already have an account? <a href="login.html">Sign in</a></p>
+    </section>
+  </main>
+
+  <script>
+  document.getElementById("registerForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('name');
+    const email = document.getElementById('email');
+    const password = document.getElementById('password');
+    const role = document.getElementById('role');
+    const foot = document.querySelector('.foot');
+
+    try {
+      const res = await fetch("http://localhost/restaurant-service/server/api/auth.php", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ name: name.value, email: email.value, password: password.value, role: role.value })
+      });
+      const data = await res.json();
+      foot.textContent = data.message || 'Account created.';
+      if (data.success) {
+        foot.style.color = '#0b5cff';
+        // short delay to show message then redirect to login
+        setTimeout(() => { window.location = 'login.html'; }, 800);
+      } else {
+        foot.style.color = '#b00020';
+      }
+    } catch (err) {
+      foot.textContent = 'Network error'; foot.style.color = '#b00020';
+    }
+  };
+  </script>
+
+</body>
+</html>
