@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard — Restaurant Service</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2" fill="#ff6b6b"></rect>
+          <path d="M7 18h10v2H7z" fill="#243746"></path>
+        </svg>
+        <span>Restaurant Service</span>
+      </a>
+
+      <nav class="nav">
+        <button id="logoutBtn" class="btn-ghost">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container dashboard">
+    <aside class="sidebar">
+      <div class="user-card">
+        <div class="avatar">R</div>
+        <div>
+          <div id="userName" class="name">User</div>
+          <div id="userRole" class="role muted">role</div>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <button class="side-link" data-view="overview">Overview</button>
+        <button class="side-link" data-view="restaurants">Restaurants</button>
+        <button class="side-link" data-view="reservations">Reservations</button>
+      </nav>
+
+      <div id="adminPanel" class="panel" style="display:none">
+        <h4>Admin</h4>
+        <button onclick="loadRestaurants()">View all restaurants</button>
+      </div>
+    </aside>
+
+    <section class="main">
+      <div id="overview" class="view">
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-title">Restaurants</div>
+            <div id="statRestaurants" class="stat-value">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Reservations</div>
+            <div id="statReservations" class="stat-value">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Reviews</div>
+            <div id="statReviews" class="stat-value">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="restaurants" class="view" style="display:none">
+        <div class="view-header">
+          <h3>Restaurants</h3>
+          <div>
+            <button id="addToggle" class="btn-ghost">Add restaurant</button>
+          </div>
+        </div>
+
+        <form id="addForm" class="add-form" style="display:none">
+          <input id="rname" placeholder="Name" required>
+          <input id="rlocation" placeholder="Location" required>
+          <textarea id="rdesc" placeholder="Description"></textarea>
+          <button class="btn-primary" type="submit">Add</button>
+        </form>
+
+        <div id="restaurantList" class="grid"></div>
+      </div>
+
+      <div id="reservations" class="view" style="display:none">
+        <div class="view-header">
+          <h3>Your reservations</h3>
+          <div>
+            <a href="reservations.html" class="btn-primary">New Reservation</a>
+          </div>
+        </div>
+        <div id="reservationsList">No reservations</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  const user = JSON.parse(localStorage.getItem('user'));
+  if (!user) location = 'login.html';
+
+  document.getElementById('userName').textContent = user.name || user.email;
+  document.getElementById('userRole').textContent = user.role;
+
+  function escapeHtml(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c];
+    });
+  }
+
+  if (user.role === 'admin') document.getElementById('adminPanel').style.display = 'block';
+
+  document.getElementById('logoutBtn').addEventListener('click', () => { localStorage.clear(); location = 'login.html'; });
+
+  // side navigation
+  document.querySelectorAll('.side-link').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+      document.getElementById(btn.dataset.view).style.display = 'block';
+    });
+  });
+
+  // stats + restaurants
+  async function loadRestaurants() {
+    const res = await fetch('http://localhost/restaurant-service/server/api/restaurants.php');
+    const data = await res.json();
+    const list = document.getElementById('restaurantList');
+    list.innerHTML = '';
+    data.forEach(r => {
+      const el = document.createElement('article');
+      el.className = 'card';
+      el.innerHTML = `<div class="thumb"></div><div class="card-body"><h4>${r.name}</h4><p class="muted">${r.location}</p></div>`;
+      list.appendChild(el);
+    });
+    document.getElementById('statRestaurants').textContent = data.length;
+  }
+
+  // fetch user's reservations to update dashboard counts and list
+  async function loadReservations() {
+  const listEl = document.getElementById('reservationsList');
+  listEl.innerHTML = '<div class="muted">Loading...</div>';
+
+  try {
+    const url = `http://localhost/restaurant-service/server/api/reservations.php?user_id=${encodeURIComponent(user.id)}`;
+    const res = await fetch(url);
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const count = Array.isArray(data) ? data.length : 0;
+
+    document.getElementById('statReservations').textContent = count;
+    document.getElementById('statReviews').textContent = '0';
+
+    if (count === 0) {
+      listEl.innerHTML = '<p class="muted">No reservations yet.</p>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    data.forEach(r => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <div class="card-body">
+          <h4>${escapeHtml(r.restaurant_name)}</h4>
+          <p class="muted">Date: ${escapeHtml(r.reservation_date)}</p>
+        </div>`;
+      listEl.appendChild(el);
+    });
+
+  } catch (err) {
+    console.error("Reservation load failed:", err);
+    listEl.innerHTML = '<p class="muted">Failed to load reservations.</p>';
+    document.getElementById('statReservations').textContent = '0';
+  }
+}
+
+
+  document.getElementById('addToggle').addEventListener('click', () => {
+    const form = document.getElementById('addForm');
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  });
+
+  document.getElementById('addForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    await fetch('http://localhost/restaurant-service/server/api/restaurants.php', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ name: rname.value, location: rlocation.value, description: rdesc.value })
+    });
+    await loadRestaurants();
+  });
+
+  // initial load
+  loadRestaurants();
+  loadReservations();
+  </script>
+
+</body>
+</html>

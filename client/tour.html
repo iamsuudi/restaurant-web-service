@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tour Details</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="logo" href="index.html" aria-label="Home">Restaurant Service</a>
+            <nav id="mainNav" class="nav">
+                <a href="login.html">Sign in</a>
+                <a class="btn-primary" href="register.html">Register</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="padding:28px 16px;">
+        <div id="tour" class="card">
+            <div class="thumb"></div>
+            <div class="card-body">
+                <h2 id="title">Loading…</h2>
+                <div id="meta" class="muted"></div>
+                <p id="desc" class="muted" style="margin-top:12px"></p>
+
+                <div id="price" style="margin-top:12px"></div>
+
+                <div id="emailField" style="margin-top:12px;">
+                    <input id="bookingEmail" placeholder="Email (required for booking)"
+                        style="padding:8px; border-radius:6px; border:1px solid #e6edf3; width:100%" />
+                </div>
+                <div id="guestForm" style="margin-top:12px; display:block;">
+                    <h4>Booking details</h4>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                        <input id="guestName" placeholder="Full name"
+                            style="padding:8px; border-radius:6px; border:1px solid #e6edf3; flex:1" />
+                    </div>
+                </div>
+                <div id="actions" style="margin-top:18px"></div>
+
+
+
+                <div id="message" style="margin-top:12px"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">© <span id="year"></span> Restaurant Service</div>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        function qs(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+
+        async function fetchTour(id) {
+            const container = document.getElementById('tour');
+            try {
+                const res = await fetch('../server/api/tours.php?id=' + encodeURIComponent(id));
+                if (!res.ok) throw new Error('Failed to load');
+                const json = await res.json();
+                console.debug('tours api response', json);
+                // support multiple shapes: array, {data: [...]}, {data: {...}}, {tours: [...]}, direct object
+                let t = null;
+                if (Array.isArray(json) && json.length) t = json[0];
+                else if (json && Array.isArray(json.data) && json.data.length) t = json.data[0];
+                else if (json && json.data && typeof json.data === 'object' && !Array.isArray(json.data)) t = json.data;
+                else if (json && Array.isArray(json.tours) && json.tours.length) t = json.tours[0];
+                else if (json && json.id) t = json;
+                else if (json && json.tour_id) t = json;
+
+                if (!t) {
+                    // show helpful debug info instead of throwing
+                    document.getElementById('title').textContent = 'Tour not found';
+                    document.getElementById('desc').textContent = 'Unexpected API response — see console for details.';
+                    return;
+                }
+
+                // derive id robustly
+                const tourId = t.id || t.tour_id || t._id || null;
+
+                document.getElementById('title').textContent = t.title || t.name || 'Tour';
+                document.getElementById('meta').textContent = t.location || '';
+                document.getElementById('desc').textContent = t.description || (t.schedule_date ? 'Date: ' + t.schedule_date : '');
+                document.getElementById('price').innerHTML = t.price ? '<strong>Price: $' + t.price + '</strong>' : '';
+
+                // actions
+                const actions = document.getElementById('actions');
+                actions.innerHTML = '';
+                const user = (() => { try { return JSON.parse(localStorage.getItem('user')); } catch (e) { return null; } })();
+
+                const bookBtn = document.createElement('button');
+                bookBtn.className = 'btn-primary';
+                bookBtn.textContent = 'Book Tour';
+                // prefill name/email for logged-in users (still treated as guest)
+                try { if (user && user.email) document.getElementById('bookingEmail').value = user.email; } catch (e) { }
+                try { if (user && user.name) document.getElementById('guestName').value = user.name; } catch (e) { }
+                bookBtn.onclick = () => doBooking(tourId);
+                actions.appendChild(bookBtn);
+
+
+            } catch (e) {
+                document.getElementById('title').textContent = 'Failed to load tour';
+                console.error(e);
+            }
+        }
+
+        async function doBooking(tourId) {
+            const msg = document.getElementById('message');
+            msg.textContent = '';
+            let payload = { tour_id: tourId };
+            const bookingEmail = document.getElementById('bookingEmail').value.trim();
+            const name = document.getElementById('guestName').value.trim();
+            if (!bookingEmail) { msg.textContent = 'Please provide an email for booking.'; return; }
+            if (!name) { msg.textContent = 'Please enter name for booking.'; return; }
+            // Always treat booking as guest: include name + email
+            payload.name = name;
+            payload.email = bookingEmail;
+
+            try {
+                const res = await fetch('../server/api/tours.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (res.ok) {
+                    msg.innerHTML = '<span style="color:green">' + (json.message || 'Booking successful') + '</span>';
+                } else {
+                    msg.innerHTML = '<span style="color:red">' + (json.message || 'Booking failed') + '</span>';
+                }
+            } catch (e) {
+                msg.innerHTML = '<span style="color:red">Network error</span>';
+                console.error(e);
+            }
+        }
+
+        (function () {
+            const id = qs('id');
+            if (!id) {
+                document.getElementById('title').textContent = 'No tour id provided';
+                return;
+            }
+            fetchTour(id);
+        })();
+    </script>
+</body>
+
+</html>
